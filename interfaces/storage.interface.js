@@ -45,7 +45,7 @@ export class IStorageProvider {
 }
 
 /**
- * @implements {StorageProvider}
+ * @implements {IStorageProvider}
  * @see {@link StorageProvider}
  */
 export class MemoryStorageProvider extends IStorageProvider {
@@ -56,6 +56,15 @@ export class MemoryStorageProvider extends IStorageProvider {
 
   constructor() {
     super();
+  }
+
+  /**
+   * A `NOOP` method in `MemoryStorageProvider` because in-memory storage implementations do
+   * not require connection details
+   * @returns {object}
+   */
+  static from() {
+    return new MemoryStorageProvider();
   }
 
   /**
