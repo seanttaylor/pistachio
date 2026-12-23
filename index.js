@@ -2,7 +2,6 @@ import { Pistachio } from './pistachio/index.js';
 import { logger } from './middleware.js';
 import { ViewFeedJSON, ViewFeedCSV } from './interfaces/resource.interface.js';
 
-import { MemoryStorageProvider } from './interfaces/storage.interface.js';
 import { MongoDBProvider } from './storage/index.js';
 import { Feed } from './domain/feed.domain.js';
 

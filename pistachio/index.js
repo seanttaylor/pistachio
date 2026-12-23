@@ -566,11 +566,11 @@ export class Pistachio {
     try {
       const operation = await invoke(route, ctx);
 
-      if (!operation.hasRoot) {
-        return new Response('NOT FOUND', {
-          status: 404,
-        });
-      }
+      // if (!operation.hasRoot) {
+      //   return new Response('NOT FOUND', {
+      //     status: 404,
+      //   });
+      // }
 
       if (!operation.result) {
         return new Response('NOT FOUND', {
@@ -692,7 +692,6 @@ export class Pistachio {
 
       return new Response('METHOD NOT ALLOWED', {
         status: 405,
-
         headers: {
           Allow: allowedMethods.join(', '),
         },

@@ -1,17 +1,24 @@
 import { IAggregateRoot } from "../../interfaces/root.interface.js";
+import { BookCollection } from "../domain/book-collection.js";
 
 export class Publisher extends IAggregateRoot {
+  #created_at;
+  #last_modified;
   #id;
   #name;
   #books;
 
   constructor({
+    created_at = new Date().toISOString(),
+    last_modified = null,
     id = crypto.randomUUID(),
     name,
     books = [],
   }) {
     super();
 
+    this.#created_at = created_at;
+    this.#last_modified = last_modified;
     this.#id = id;
     this.#name = name;
     this.#books = new BookCollection({
@@ -21,7 +28,7 @@ export class Publisher extends IAggregateRoot {
   }
 
   static HTTP = {
-    allowedMethods: ['GET', 'POST', 'DELETE'],
+    allowedMethods: ['GET', 'POST', 'PUT', 'DELETE'],
 
     rel: {
       books: {
@@ -56,6 +63,8 @@ export class Publisher extends IAggregateRoot {
   toJSON() {
     return {
       id: this.#id,
+      created_at: this.#created_at,
+      last_modified: this.#last_modified,
       name: this.#name,
       books: this.#books.toJSON(),
     };
@@ -72,16 +81,31 @@ export class Publisher extends IAggregateRoot {
     }
   }
 
+  /**
+   * 
+   * @param {*} options 
+   * @returns {Publisher}
+   */
   static async of(options) {
     const publisher = new Publisher(options);
     await Publisher.storageProvider.create(publisher.toJSON());
     return publisher;
   }
 
+  /**
+   * 
+   * @param {*} record 
+   * @returns {Publisher}
+   */
   static from(record) {
     return new Publisher(record);
   }
 
+  /**
+   * 
+   * @param {string} id 
+   * @returns {Publisher}
+   */
   static async findOne({ id }) {
     const [record] = await Publisher.storageProvider.read({ id });
     return record ? Publisher.from(record) : undefined;

@@ -304,6 +304,7 @@ export class ResourceOperation {
   async initialize() {
     await this.#initializeRoot();
     let myResource;
+    let resourceJSON;  
 
     //
     // Root-backed operation
@@ -311,15 +312,21 @@ export class ResourceOperation {
     if (this.hasRoot) {
       if (this.hasRelation) {
         await this.#resolveRelation();
+        return;
       }
-      return;
     }
 
     //
-    // Collection operation
+    // Collection operations
     //
     switch (this.#route.method) {
       case 'GET':
+        // addresses case where a GET request HAS a root but no relation
+        if (this.hasRoot) {
+          this.#result = [this.#root];
+          break;
+        }
+
         myResource = await this.#route.resource.findAll(this.#context.query);
         this.#result = [myResource];
         break;
@@ -327,8 +334,33 @@ export class ResourceOperation {
       case 'POST':
         myResource = await this.#route.resource.of({
           ...this.#context.body,
+          // TODO: Determine whether supplying `storageProvider` is necessary here
           storageProvider: this.#route.storageProvider,
         });
+        this.#result = [myResource];
+        this.#root = myResource;
+        break;
+    }
+
+    //
+    // Root-only operations
+    //
+    switch(this.#route.method) {    
+      case 'PUT':
+        resourceJSON = Object.assign(
+          this.#root.toJSON(), 
+          { 
+            ...this.#context.body,
+            last_modified: new Date().toISOString()
+          }
+        );
+        myResource = this.#route.resource.from(resourceJSON);
+
+        await this.#route.resource.updateOne({ 
+          id: this.#context.params.id,
+          instance: myResource
+        });
+
         this.#result = [myResource];
         this.#root = myResource;
         break;
