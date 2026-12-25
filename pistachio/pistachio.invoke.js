@@ -303,17 +303,41 @@ export class ResourceOperation {
    */
   async initialize() {
     await this.#initializeRoot();
+
+    //
+    // Relation operation
+    //
+    if (this.hasRoot && this.hasRelation) {
+      await this.#resolveRelation();
+      return;
+    }
+  }
+
+  /**
+   * Executes the initialized resource operation.
+   *
+   * Performs the behavior represented by the operation after
+   * initialization has completed. Depending on the operation
+   * metadata, this may invoke a resource procedure or return
+   * the resolved resource, relation, or relation instance.
+   *
+   * Operations whose result was established during
+   * initialization (such as collection retrieval or resource
+   * creation) complete without further execution.
+   *
+   * @returns {Promise<void>}
+   * Resolves once the operation has completed and a result,
+   * if any, has been recorded.
+   *
+   * @see {@link ResourceOperation#initialize}
+   */
+  async run() {
     let myResource;
     let resourceJSON;  
 
-    //
-    // Root-backed operation
-    //
-    if (this.hasRoot) {
-      if (this.hasRelation) {
-        await this.#resolveRelation();
-        return;
-      }
+    if (this.hasProcedure) {
+      await this.#executeProcedure();
+      return;
     }
 
     //
@@ -321,9 +345,15 @@ export class ResourceOperation {
     //
     switch (this.#route.method) {
       case 'GET':
-        // addresses case where a GET request HAS a root but no relation
+        // GET request HAS a root but no relation
         if (this.hasRoot) {
           this.#result = [this.#root];
+          break;
+        } 
+
+        // GET request DOES NOT have a root OR relation AND is single resource request (e.g /foo/123)
+        if (this.#context.params.id) {
+          this.#result = null;
           break;
         }
 
@@ -334,9 +364,8 @@ export class ResourceOperation {
       case 'POST':
         myResource = await this.#route.resource.of({
           ...this.#context.body,
-          // TODO: Determine whether supplying `storageProvider` is necessary here
-          storageProvider: this.#route.storageProvider,
         });
+        
         this.#result = [myResource];
         this.#root = myResource;
         break;
@@ -364,38 +393,13 @@ export class ResourceOperation {
         this.#result = [myResource];
         this.#root = myResource;
         break;
-    }
-  }
 
-  /**
-   * Executes the initialized resource operation.
-   *
-   * Performs the behavior represented by the operation after
-   * initialization has completed. Depending on the operation
-   * metadata, this may invoke a resource procedure or return
-   * the resolved resource, relation, or relation instance.
-   *
-   * Operations whose result was established during
-   * initialization (such as collection retrieval or resource
-   * creation) complete without further execution.
-   *
-   * @returns {Promise<void>}
-   * Resolves once the operation has completed and a result,
-   * if any, has been recorded.
-   *
-   * @see {@link ResourceOperation#initialize}
-   */
-  async run() {
-    if (this.#result) {
-      return;
+      case 'DELETE':
+        await this.#route.resource.deleteOne({ id: this.#context.params.id });
+        this.#result = true;
+        this.#root = null;
+        break;
     }
-
-    if (this.hasProcedure) {
-      await this.#executeProcedure();
-      return;
-    }
-
-    this.#result = this.#instance ?? this.#relation ?? this.#root;
   }
 }
 

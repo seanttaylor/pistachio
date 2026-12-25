@@ -189,6 +189,49 @@ describe("Framework Verification > CRUD Capabilities", () => {
         assert.equal(responseBody2[0].name === "The Alternative Press", true, "Request response should contain the updated resource instance");
         assert.equal(responseBody2[0].id === responseBody1[0].id, true, "Request response should contain the same id as the original resource instance");
     });
+
+    test("Should be able to delete an existing resource instance", async () => {
+        const router = new Pistachio();
+        /******** CREATE ********/
+        router.resource('/publishers', Publisher, {
+            storageProvider: MemoryStorageProvider.from(),
+            views: [new ViewFeedJSON()], 
+        });
+        const request1 = new Request("http://localhost:9000/publishers", {
+            headers: {
+                "X-Fake-Header": "foobar"
+            },
+            method: "POST",
+            body: JSON.stringify({ name: "The Penny Press" })
+        });
+        const response1 = await router.resolve(request1);
+        const responseBody1 = await response1.json();
+
+        assert.equal(response1.status === 200, true, "Request should return status 200");
+        assert.equal(responseBody1[0].name === "The Penny Press", true, "Request response should contain a new resource instance");
+        
+        /******** DELETE ********/
+        const request2 = new Request(`http://localhost:9000/publishers/${responseBody1[0].id}`, {
+            headers: {
+                "X-Fake-Header": "foobar"
+            },
+            method: "DELETE",
+        });
+        const response2 = await router.resolve(request2);
+
+        assert.equal(response2.status, 200, "Request should return status 200 after a successful deletion request");
+
+        /******** READ ********/
+         const request3 = new Request(`http://localhost:9000/publishers/${responseBody1[0].id}`, {
+            headers: {
+                "X-Fake-Header": "foobar"
+            },
+            method: "GET",
+        });
+        const response3 = await router.resolve(request3);
+
+        assert.equal(response3.status, 404, "Request should return status 404 after a deletion request");
+    });
 });
 
 

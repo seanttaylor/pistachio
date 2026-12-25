@@ -120,6 +120,6 @@ export class Publisher extends IAggregateRoot {
   }
 
   static async deleteOne({ id }) {
-    return Publisher.storageProvider.delete({ id });
+    return Publisher.storageProvider.delete(id);
   }
 }
